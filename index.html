@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Muscu Tracker">
+<title>Muscu Tracker — Suivi de performances</title>
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;500;700&family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,500;0,9..144,700;1,9..144,500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg-2: #111111;
+    --ink: #f4f1ea;
+    --ink-dim: #a8a39a;
+    --line: #262626;
+    --accent: #d9ff3c;
+    --accent-2: #ff4d2e;
+    --gold: #c9a14a;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Fraunces', Georgia, serif;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    height: 100%;
+  }
+  body {
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(217,255,60,0.05), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(255,77,46,0.04), transparent 45%);
+  }
+  #root { min-height: 100vh; display: flex; flex-direction: column; }
+
+/* CONTAINER */
+.container { max-width: 900px; margin: 0 auto; width: 100%; padding: 0 16px; flex: 1; }
+
+/* HEADER */
+.header {
+padding: 20px 0;
+border-bottom: 1px solid var(–line);
+margin-bottom: 24px;
+position: sticky;
+top: 0;
+background: var(–bg);
+z-index: 10;
+}
+.header h1 {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 28px;
+letter-spacing: 0.05em;
+margin-bottom: 6px;
+}
+.header .sub {
+font-size: 12px;
+color: var(–ink-dim);
+font-family: ‘JetBrains Mono’, monospace;
+letter-spacing: 0.1em;
+text-transform: uppercase;
+}
+
+/* TABS */
+.tabs {
+display: flex;
+gap: 12px;
+margin-bottom: 24px;
+border-bottom: 1px solid var(–line);
+padding-bottom: 12px;
+overflow-x: auto;
+}
+.tab-btn {
+padding: 8px 16px;
+background: transparent;
+border: none;
+color: var(–ink-dim);
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 12px;
+letter-spacing: 0.1em;
+text-transform: uppercase;
+cursor: pointer;
+transition: all 0.3s ease;
+white-space: nowrap;
+border-bottom: 2px solid transparent;
+}
+.tab-btn:hover { color: var(–accent); }
+.tab-btn.active {
+color: var(–accent);
+border-bottom-color: var(–accent);
+}
+
+/* FORM */
+.form {
+border: 1px solid var(–line);
+padding: 20px;
+background: var(–bg-2);
+margin-bottom: 24px;
+}
+.form-group {
+margin-bottom: 16px;
+}
+.form-group:last-child { margin-bottom: 0; }
+.form-group label {
+display: block;
+font-size: 12px;
+color: var(–ink-dim);
+font-family: ‘JetBrains Mono’, monospace;
+letter-spacing: 0.1em;
+text-transform: uppercase;
+margin-bottom: 6px;
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+width: 100%;
+padding: 10px 12px;
+background: var(–bg);
+border: 1px solid var(–line);
+color: var(–ink);
+font-family: ‘Fraunces’, serif;
+font-size: 14px;
+transition: border 0.3s;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+outline: none;
+border-color: var(–accent);
+}
+
+/* BUTTONS */
+.btn {
+padding: 10px 20px;
+background: var(–accent);
+color: var(–bg);
+border: none;
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 14px;
+letter-spacing: 0.05em;
+cursor: pointer;
+transition: all 0.3s;
+text-transform: uppercase;
+}
+.btn:hover { opacity: 0.9; }
+.btn-secondary {
+background: var(–accent-2);
+margin-left: 8px;
+}
+.btn-small {
+padding: 6px 12px;
+font-size: 12px;
+}
+.btn-danger {
+background: #8b0000;
+}
+
+/* GRID */
+.grid-2 {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+}
+@media (max-width: 600px) {
+.grid-2 { grid-template-columns: 1fr; }
+}
+
+/* CARD */
+.card {
+border: 1px solid var(–line);
+padding: 16px;
+background: var(–bg-2);
+margin-bottom: 12px;
+}
+.card-head {
+display: flex;
+justify-content: space-between;
+align-items: flex-start;
+margin-bottom: 12px;
+}
+.card-title {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 18px;
+letter-spacing: 0.03em;
+}
+.card-date {
+font-size: 11px;
+color: var(–ink-dim);
+font-family: ‘JetBrains Mono’, monospace;
+}
+.card-meta {
+font-size: 12px;
+color: var(–ink-dim);
+margin-top: 8px;
+}
+.card-meta .badge {
+display: inline-block;
+background: rgba(217,255,60,0.1);
+color: var(–accent);
+padding: 4px 8px;
+margin-right: 8px;
+margin-top: 4px;
+font-family: ‘JetBrains Mono’, monospace;
+font-size: 11px;
+}
+
+/* STATS */
+.stats {
+display: grid;
+grid-template-columns: repeat(4, 1fr);
+gap: 12px;
+margin-bottom: 24px;
+}
+@media (max-width: 600px) {
+.stats { grid-template-columns: repeat(2, 1fr); }
+}
+.stat-box {
+border: 1px solid var(–line);
+padding: 16px;
+background: linear-gradient(135deg, rgba(217,255,60,0.04), rgba(255,77,46,0.03));
+text-align: center;
+}
+.stat-num {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 32px;
+color: var(–accent);
+line-height: 1;
+margin-bottom: 6px;
+}
+.stat-label {
+font-size: 11px;
+color: var(–ink-dim);
+font-family: ‘JetBrains Mono’, monospace;
+text-transform: uppercase;
+letter-spacing: 0.1em;
+}
+
+/* EXERCICE LIST */
+.ex-item {
+border: 1px solid var(–line);
+padding: 14px;
+background: var(–bg-2);
+margin-bottom: 8px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+}
+.ex-item-info {
+flex: 1;
+}
+.ex-item-name {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 16px;
+margin-bottom: 4px;
+}
+.ex-item-stats {
+font-size: 12px;
+color: var(–ink-dim);
+font-family: ‘JetBrains Mono’, monospace;
+}
+.ex-item-stats b { color: var(–accent); }
+.ex-item-actions {
+display: flex;
+gap: 8px;
+}
+
+/* CHART CONTAINER */
+.chart-container {
+position: relative;
+height: 300px;
+margin-bottom: 24px;
+}
+
+/* EMPTY STATE */
+.empty-state {
+text-align: center;
+padding: 40px 20px;
+color: var(–ink-dim);
+}
+.empty-state p {
+margin-bottom: 16px;
+font-size: 14px;
+}
+
+/* MODAL */
+.modal-overlay {
+position: fixed;
+top: 0;
+left: 0;
+right: 0;
+bottom: 0;
+background: rgba(0,0,0,0.7);
+display: flex;
+align-items: center;
+justify-content: center;
+z-index: 100;
+}
+.modal {
+background: var(–bg-2);
+border: 1px solid var(–line);
+padding: 24px;
+max-width: 500px;
+width: 90%;
+max-height: 80vh;
+overflow-y: auto;
+}
+.modal h2 {
+font-family: ‘Bebas Neue’, sans-serif;
+font-size: 24px;
+margin-bottom: 16px;
+}
+
+/* RESPONSIVE */
+@media (max-width: 600px) {
+.container { padding: 0 12px; }
+.header h1 { font-size: 24px; }
+.card { padding: 12px; }
+.stats { gap: 8px; }
+.stat-num { font-size: 24px; }
+}
+</style>
+
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// STORAGE HELPERS
+const Storage = {
+  getSessions: () => JSON.parse(localStorage.getItem('sessions') || '[]'),
+  setSessions: (s) => localStorage.setItem('sessions', JSON.stringify(s)),
+  addSession: (session) => {
+    const sessions = Storage.getSessions();
+    sessions.push({ ...session, id: Date.now() });
+    Storage.setSessions(sessions);
+    return sessions;
+  },
+  deleteSession: (id) => {
+    const sessions = Storage.getSessions().filter(s => s.id !== id);
+    Storage.setSessions(sessions);
+  },
+  updateSession: (id, updates) => {
+    const sessions = Storage.getSessions().map(s => s.id === id ? { ...s, ...updates } : s);
+    Storage.setSessions(sessions);
+  }
+};
+
+// MAIN APP
+function App() {
+  const [activeTab, setActiveTab] = useState('log');
+  const [sessions, setSessions] = useState(Storage.getSessions());
+  const [showModal, setShowModal] = useState(false);
+
+  useEffect(() => {
+    setSessions(Storage.getSessions());
+  }, []);
+
+  const handleAddSession = (session) => {
+    Storage.addSession(session);
+    setSessions(Storage.getSessions());
+    setShowModal(false);
+  };
+
+  const handleDeleteSession = (id) => {
+    Storage.deleteSession(id);
+    setSessions(Storage.getSessions());
+  };
+
+  return (
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+      <Header />
+      <div className="container">
+        <div className="tabs">
+          <button className={`tab-btn ${activeTab === 'log' ? 'active' : ''}`} onClick={() => setActiveTab('log')}>📋 Séances</button>
+          <button className={`tab-btn ${activeTab === 'stats' ? 'active' : ''}`} onClick={() => setActiveTab('stats')}>📊 Statistiques</button>
+          <button className={`tab-btn ${activeTab === 'exercises' ? 'active' : ''}`} onClick={() => setActiveTab('exercises')}>💪 Exos</button>
+        </div>
+
+        {activeTab === 'log' && <TabLog sessions={sessions} onDelete={handleDeleteSession} onAdd={() => setShowModal(true)} />}
+        {activeTab === 'stats' && <TabStats sessions={sessions} />}
+        {activeTab === 'exercises' && <TabExercises sessions={sessions} />}
+      </div>
+
+      {showModal && <ModalAddSession onAdd={handleAddSession} onClose={() => setShowModal(false)} />}
+    </div>
+  );
+}
+
+// HEADER
+function Header() {
+  return (
+    <div className="header">
+      <h1>MUSCU <span style={{ color: '#d9ff3c' }}>TRACKER</span></h1>
+      <div className="sub">Suivi de performances · 8 semaines</div>
+    </div>
+  );
+}
+
+// TAB: LOG
+function TabLog({ sessions, onDelete, onAdd }) {
+  const sorted = [...sessions].sort((a, b) => new Date(b.date) - new Date(a.date));
+
+  return (
+    <div>
+      <button className="btn" onClick={onAdd} style={{ marginBottom: '24px' }}>+ Ajouter une séance</button>
+
+      {sorted.length === 0 ? (
+        <div className="empty-state">
+          <p>Aucune séance enregistrée. Commence dès maintenant ! 🚀</p>
+        </div>
+      ) : (
+        sorted.map(session => (
+          <div key={session.id} className="card">
+            <div className="card-head">
+              <div>
+                <div className="card-title">{session.nom}</div>
+                <div className="card-date">{new Date(session.date).toLocaleDateString('fr-FR')}</div>
+              </div>
+              <button className="btn btn-small btn-danger" onClick={() => onDelete(session.id)}>Supprimer</button>
+            </div>
+            <div className="card-meta">
+              <div className="badge">🎯 RIR {session.rirMoyen}</div>
+              <div className="badge">💪 {session.exercices.length} exos</div>
+              <div className="badge">⏱ {session.duree} min</div>
+            </div>
+            <div style={{ marginTop: '12px', fontSize: '12px', color: 'var(--ink-dim)' }}>
+              {session.exercices.map((ex, i) => (
+                <div key={i} style={{ marginTop: '6px' }}>
+                  <b>{ex.nom}</b> — {ex.series}×{ex.reps} @ {ex.poids}kg (RIR {ex.rir})
+                </div>
+              ))}
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+// TAB: STATS
+function TabStats({ sessions }) {
+  const totalSessions = sessions.length;
+  const totalExercises = sessions.reduce((sum, s) => sum + s.exercices.length, 0);
+  const avgDuration = totalSessions > 0 ? Math.round(sessions.reduce((sum, s) => sum + parseInt(s.duree), 0) / totalSessions) : 0;
+
+  // Top exercices
+  const exExercises = {};
+  sessions.forEach(s => {
+    s.exercices.forEach(ex => {
+      if (!exExercises[ex.nom]) exExercises[ex.nom] = [];
+      exExercises[ex.nom].push({ poids: ex.poids, reps: ex.reps, date: s.date });
+    });
+  });
+
+  return (
+    <div>
+      <div className="stats">
+        <div className="stat-box">
+          <div className="stat-num">{totalSessions}</div>
+          <div className="stat-label">Séances</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-num">{totalExercises}</div>
+          <div className="stat-label">Exercices</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-num">{avgDuration}</div>
+          <div className="stat-label">Durée moy (min)</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-num">{Object.keys(exExercises).length}</div>
+          <div className="stat-label">Exos uniques</div>
+        </div>
+      </div>
+
+      <h3 style={{ fontFamily: 'Bebas Neue', fontSize: '20px', marginBottom: '16px', marginTop: '24px' }}>
+        Progression <span style={{ color: '#d9ff3c' }}>Exercices</span>
+      </h3>
+
+      {Object.entries(exExercises).length === 0 ? (
+        <div className="empty-state">
+          <p>Pas encore de données de progression. Ajoute une séance ! 📈</p>
+        </div>
+      ) : (
+        Object.entries(exExercises).map(([exName, history]) => (
+          <ProgressChart key={exName} exerciseName={exName} history={history} />
+        ))
+      )}
+    </div>
+  );
+}
+
+// PROGRESS CHART
+function ProgressChart({ exerciseName, history }) {
+  const chartRef = useRef(null);
+  const chartInstanceRef = useRef(null);
+
+  useEffect(() => {
+    if (!chartRef.current || history.length < 2) return;
+
+    const sorted = [...history].sort((a, b) => new Date(a.date) - new Date(b.date));
+    const labels = sorted.map((h, i) => `${i + 1}`);
+    const poids = sorted.map(h => h.poids);
+    const volume = sorted.map(h => h.poids * h.reps);
+
+    const ctx = chartRef.current.getContext('2d');
+
+    if (chartInstanceRef.current) chartInstanceRef.current.destroy();
+
+    chartInstanceRef.current = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: labels,
+        datasets: [
+          {
+            label: 'Poids (kg)',
+            data: poids,
+            borderColor: '#d9ff3c',
+            backgroundColor: 'rgba(217,255,60,0.1)',
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: '#d9ff3c',
+            pointBorderColor: '#0a0a0a',
+            pointRadius: 5,
+          },
+          {
+            label: 'Volume (poids×reps)',
+            data: volume,
+            borderColor: '#ff4d2e',
+            backgroundColor: 'rgba(255,77,46,0.1)',
+            tension: 0.4,
+            fill: true,
+            pointBackgroundColor: '#ff4d2e',
+            pointBorderColor: '#0a0a0a',
+            pointRadius: 5,
+          },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { labels: { color: '#f4f1ea', font: { family: 'Fraunces' } } },
+        },
+        scales: {
+          y: {
+            grid: { color: 'rgba(38,38,38,0.5)' },
+            ticks: { color: '#a8a39a' },
+          },
+          x: {
+            grid: { color: 'rgba(38,38,38,0.5)' },
+            ticks: { color: '#a8a39a' },
+          },
+        },
+      },
+    });
+
+    return () => {
+      if (chartInstanceRef.current) chartInstanceRef.current.destroy();
+    };
+  }, [history]);
+
+  if (history.length < 2) return null;
+
+  return (
+    <div style={{ marginBottom: '24px', border: '1px solid var(--line)', padding: '16px', background: 'var(--bg-2)' }}>
+      <h4 style={{ fontFamily: 'Bebas Neue', fontSize: '16px', marginBottom: '12px', color: 'var(--accent)' }}>{exerciseName}</h4>
+      <div className="chart-container">
+        <canvas ref={chartRef}></canvas>
+      </div>
+    </div>
+  );
+}
+
+// TAB: EXERCISES
+function TabExercises({ sessions }) {
+  const exData = {};
+  sessions.forEach(s => {
+    s.exercices.forEach(ex => {
+      if (!exData[ex.nom]) exData[ex.nom] = { total: 0, best: ex.poids, count: 0 };
+      exData[ex.nom].total += ex.poids * ex.reps;
+      exData[ex.nom].best = Math.max(exData[ex.nom].best, ex.poids);
+      exData[ex.nom].count += 1;
+    });
+  });
+
+  const sorted = Object.entries(exData).sort((a, b) => b[1].total - a[1].total);
+
+  return (
+    <div>
+      {sorted.length === 0 ? (
+        <div className="empty-state">
+          <p>Aucun exercice enregistré. Ajoute une séance ! 💪</p>
+        </div>
+      ) : (
+        sorted.map(([name, data]) => (
+          <div key={name} className="ex-item">
+            <div className="ex-item-info">
+              <div className="ex-item-name">{name}</div>
+              <div className="ex-item-stats">
+                <b>{data.count}</b> séances · <b>{data.best}kg</b> best · Volume total: <b>{data.total}</b>
+              </div>
+            </div>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
+// MODAL: ADD SESSION
+function ModalAddSession({ onAdd, onClose }) {
+  const [nom, setNom] = useState('');
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]);
+  const [duree, setDuree] = useState('60');
+  const [exercices, setExercices] = useState([{ nom: '', poids: '', reps: '', series: '', rir: '' }]);
+
+  const handleAddExercice = () => {
+    setExercices([...exercices, { nom: '', poids: '', reps: '', series: '', rir: '' }]);
+  };
+
+  const handleUpdateExercice = (i, field, value) => {
+    const updated = [...exercices];
+    updated[i][field] = value;
+    setExercices(updated);
+  };
+
+  const handleSubmit = () => {
+    if (!nom || exercices.some(e => !e.nom || !e.poids || !e.reps || !e.rir)) {
+      alert('Remplis tous les champs obligatoires');
+      return;
+    }
+
+    const rirMoyen = Math.round(exercices.reduce((sum, e) => sum + parseInt(e.rir), 0) / exercices.length);
+
+    onAdd({
+      nom,
+      date,
+      duree,
+      rirMoyen,
+      exercices: exercices.map(e => ({
+        nom: e.nom,
+        poids: parseFloat(e.poids),
+        reps: parseInt(e.reps),
+        series: e.series || '1',
+        rir: parseInt(e.rir),
+      })),
+    });
+  };
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={e => e.stopPropagation()}>
+        <h2>Nouvelle séance</h2>
+
+        <div className="form-group">
+          <label>Nom de la séance *</label>
+          <input type="text" value={nom} onChange={e => setNom(e.target.value)} placeholder="Ex: Upper A - Lundi" />
+        </div>
+
+        <div className="grid-2">
+          <div className="form-group">
+            <label>Date *</label>
+            <input type="date" value={date} onChange={e => setDate(e.target.value)} />
+          </div>
+          <div className="form-group">
+            <label>Durée (min) *</label>
+            <input type="number" value={duree} onChange={e => setDuree(e.target.value)} />
+          </div>
+        </div>
+
+        <h3 style={{ fontFamily: 'Bebas Neue', fontSize: '16px', marginTop: '20px', marginBottom: '12px' }}>Exercices</h3>
+
+        {exercices.map((ex, i) => (
+          <div key={i} style={{ marginBottom: '16px', padding: '12px', border: '1px solid var(--line)', background: 'rgba(217,255,60,0.03)' }}>
+            <div className="form-group">
+              <label>Exercice {i + 1} *</label>
+              <input type="text" value={ex.nom} onChange={e => handleUpdateExercice(i, 'nom', e.target.value)} placeholder="Ex: Développé incliné haltères" />
+            </div>
+            <div className="grid-2">
+              <div className="form-group">
+                <label>Poids (kg) *</label>
+                <input type="number" step="0.5" value={ex.poids} onChange={e => handleUpdateExercice(i, 'poids', e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label>Reps *</label>
+                <input type="number" value={ex.reps} onChange={e => handleUpdateExercice(i, 'reps', e.target.value)} />
+              </div>
+            </div>
+            <div className="grid-2">
+              <div className="form-group">
+                <label>Séries</label>
+                <input type="number" value={ex.series} onChange={e => handleUpdateExercice(i, 'series', e.target.value)} />
+              </div>
+              <div className="form-group">
+                <label>RIR *</label>
+                <input type="number" value={ex.rir} onChange={e => handleUpdateExercice(i, 'rir', e.target.value)} placeholder="0-3" />
+              </div>
+            </div>
+          </div>
+        ))}
+
+        <button className="btn btn-secondary" onClick={handleAddExercice} style={{ width: '100%', marginBottom: '12px' }}>+ Ajouter un exo</button>
+
+        <div style={{ display: 'flex', gap: '8px', justifyContent: 'flex-end', marginTop: '20px' }}>
+          <button className="btn btn-secondary" onClick={onClose}>Annuler</button>
+          <button className="btn" onClick={handleSubmit}>Enregistrer</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// RENDER
+ReactDOM.render(<App />, document.getElementById('root'));
+</script>
+
+</body>
+</html>
